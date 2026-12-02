@@ -99,3 +99,26 @@ def test_youtube(monkeypatch):
     assert "2개를 진행 목록에 넣었습니다 → **유튜브 모음** (이미 있던 1개 빼고)" in out
     assert "유튜브 규칙을 골라 주세요" in tg_upload.youtube("https://youtu.be/AAAAAAAAAAA", "bad")
     assert "주소를 넣어" in tg_upload.youtube("https://example.com")
+
+
+def test_tgup_tools_go_to_tgup(monkeypatch):
+    """BOA에서 떨어져 나간 tgup: tgup_* 도구는 PORING_TGUP_URL로, 나머지는 BOA로 (tgup이 없으면 예전처럼 모두 BOA)"""
+    monkeypatch.setattr(gdw_queue, "URL", "http://boa")
+    monkeypatch.setattr(gdw_queue, "TOKEN", "b")
+    monkeypatch.setattr(gdw_queue, "TGUP_URL", "")
+    monkeypatch.setattr(gdw_queue, "TGUP_TOKEN", "")
+    assert gdw_queue._target("tgup_status") == ("http://boa", "b") and gdw_queue.tgup_enabled()
+    monkeypatch.setattr(gdw_queue, "TGUP_URL", "http://tgup:5933")
+    monkeypatch.setattr(gdw_queue, "TGUP_TOKEN", "t")
+    assert gdw_queue._target("tgup_status") == ("http://tgup:5933", "t")
+    assert gdw_queue._target("wtm_status") == ("http://boa", "b")
+    sent = []
+
+    class Res:
+        def json(self):
+            return {"result": {"content": [{"type": "text", "text": "{\"queue_total\": 0}"}]}}
+    monkeypatch.setattr(gdw_queue.requests, "post", lambda url, **k: sent.append((url, k["headers"]["Authorization"])) or Res())
+    assert gdw_queue.call_tool("tgup_status") == {"queue_total": 0}
+    assert sent == [("http://tgup:5933/mcp", "Bearer t")]
+    monkeypatch.setattr(gdw_queue, "URL", "")   # BOA 없이 tgup만 있어도 텔레그램 대기열은 켜짐
+    assert gdw_queue.tgup_enabled() and not gdw_queue.enabled()

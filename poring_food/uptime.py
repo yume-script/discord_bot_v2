@@ -139,7 +139,8 @@ def targets() -> list[dict]:
             ("YM_PLAYER", "PORING_YMPLAYER_URL", "", "/api/auth/state", "영상 재생·IPTV·라디오·책 보기"),
             ("Plex", "PLEX_URL", "http://192.168.0.31:32400", "/identity", "Plex 영상 재생"),
             ("북오아시스", "PORING_BOOKOASIS_URL", "", "/", "책·웹툰 읽기"),
-            ("북오아시스 어시스턴트", "PORING_ASSISTANT_URL", "", "/healthz", "웹툰 받기·자료 등록")):
+            ("북오아시스 어시스턴트", "PORING_ASSISTANT_URL", "", "/healthz", "웹툰 받기·자료 등록"),
+            ("텔레그램 자동 올리기", "PORING_TGUP_URL", "", "/healthz", "Plex·드라이브 영상 → 텔레그램 채널")):
         base = _base(env, default)
         out.append({"name": name, "url": base + path if base else "", "what": what, "env": env})
     for part in os.getenv("PORING_UPTIME_EXTRA", "").split(","):

@@ -1,8 +1,8 @@
 """
 텔레그램 자동 올리기 대기열 - bookoasis_assistant(BOA)의 텔레그램 자동 올리기가 지금 무엇을 올리고 무엇이 줄 서 있는지 디스코드에서 본다.
 
-읽는 곳: BOA MCP의 tgup_status 도구 (읽기 전용) - 원고 입고 대기열(gdw_queue)과 같은 주소·토큰
-  PORING_ASSISTANT_URL, PORING_ASSISTANT_MCP_TOKEN
+읽는 곳: tgup MCP의 tgup_status 도구 (읽기 전용) - PORING_TGUP_URL, PORING_TGUP_MCP_TOKEN
+  (텔레그램 자동 올리기는 BOA 2.90부터 따로 설치하는 tgup. 비우면 예전처럼 BOA의 PORING_ASSISTANT_URL·토큰)
 쓰는 곳: LLM 도구 get_telegram_upload_queue ("텔레그램 올리기 대기열 보여줘", "○○ 올라갔어?").
 유튜브 보내기: /유튜브 [관리자] - BOA MCP의 tgup_youtube 도구 (쓰기, BOA 2.72.1+) - 링크를 받아 유튜브 규칙의 텔레그램 채널에 올린다.
 """
@@ -16,7 +16,7 @@ from ._log import pf_print as print  # print()를 봇 로그로
 
 def fetch(limit: int = 30, timeout: int = 10) -> dict | None:
     """tgup_status 그대로 (못 읽으면 None)"""
-    if not gdw_queue.enabled():
+    if not gdw_queue.tgup_enabled():
         return None
     try:
         return gdw_queue.call_tool("tgup_status", {"limit": limit}, timeout=timeout)
@@ -34,8 +34,8 @@ def _mins(m) -> str:
 
 def text(data: dict | None, limit: int = 15) -> str:
     """tgup_status -> 디스코드에 보일 글"""
-    if not gdw_queue.enabled():
-        return "📤 텔레그램 자동 올리기: 연결 안 됨 (PORING_ASSISTANT_URL · PORING_ASSISTANT_MCP_TOKEN)"
+    if not gdw_queue.tgup_enabled():
+        return "📤 텔레그램 자동 올리기: 연결 안 됨 (PORING_TGUP_URL · PORING_TGUP_MCP_TOKEN, 예전 BOA면 PORING_ASSISTANT_URL · 토큰)"
     if not data:
         return "📤 텔레그램 자동 올리기: 읽지 못했습니다 (bookoasis_assistant 주소·MCP 토큰, BOA 버전 2.67.1 이상인지 확인)"
     out = [f"📤 **텔레그램 자동 올리기** - 올리는 중 {len(data.get('running') or [])}개 · 대기 {data.get('queue_total', 0)}개"
@@ -85,8 +85,8 @@ YT_HINT = re.compile(r"https?://(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)
 
 def youtube(urls: str, rule: str = "", again: bool = False, timeout: int = 200) -> str:
     """유튜브 링크들 -> BOA 텔레그램 자동 올리기의 유튜브 규칙 진행 목록에 (tgup_youtube). 디스코드에 보일 글"""
-    if not gdw_queue.enabled():
-        return "📤 텔레그램 자동 올리기: 연결 안 됨 (PORING_ASSISTANT_URL · PORING_ASSISTANT_MCP_TOKEN)"
+    if not gdw_queue.tgup_enabled():
+        return "📤 텔레그램 자동 올리기: 연결 안 됨 (PORING_TGUP_URL · PORING_TGUP_MCP_TOKEN, 예전 BOA면 PORING_ASSISTANT_URL · 토큰)"
     links = YT_HINT.findall(urls or "")
     if not links:
         return "▶️ 유튜브 영상·재생목록 주소를 넣어 주세요 (youtube.com / youtu.be)."

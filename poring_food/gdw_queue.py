@@ -26,6 +26,10 @@ from .config import STATE_DIR
 
 URL = os.getenv("PORING_ASSISTANT_URL", "").strip().rstrip("/")
 TOKEN = os.getenv("PORING_ASSISTANT_MCP_TOKEN", "").strip()
+# 텔레그램 자동 올리기가 BOA에서 떨어져 나간 tgup (https://github.com/yume-script/tgup): tgup_* 도구는 그쪽 MCP로.
+# 비우면 예전처럼 BOA 주소·토큰으로 (BOA 2.89 이하)
+TGUP_URL = os.getenv("PORING_TGUP_URL", "").strip().rstrip("/")
+TGUP_TOKEN = os.getenv("PORING_TGUP_MCP_TOKEN", "").strip()
 CHECK_MIN = max(1, int(os.getenv("PORING_GDW_QUEUE_CHECK_MIN", "5") or 5))
 # (단계, 대기 건수, 가장 오래 기다린 분) - 둘 중 하나라도 넘으면 그 단계
 LEVELS = [(1, int(os.getenv("PORING_GDW_QUEUE_WARN", "30") or 30), 60), (2, int(os.getenv("PORING_GDW_QUEUE_HIGH", "150") or 150), 180)]
@@ -40,9 +44,22 @@ def enabled() -> bool:
     return bool(URL and TOKEN)
 
 
+def tgup_enabled() -> bool:
+    """텔레그램 자동 올리기 도구(tgup_*)를 부를 곳이 있나 - tgup 주소·토큰, 없으면 BOA"""
+    return bool((TGUP_URL and TGUP_TOKEN) or (URL and TOKEN))
+
+
+def _target(name: str) -> tuple[str, str]:
+    """도구 이름 -> (주소, 토큰): tgup_*은 tgup이 정해져 있으면 그쪽, 나머지는 BOA"""
+    if name.startswith("tgup_") and TGUP_URL and TGUP_TOKEN:
+        return TGUP_URL, TGUP_TOKEN
+    return URL, TOKEN
+
+
 def call_tool(name: str, arguments: dict | None = None, timeout: int = 8):
-    """bookoasis_assistant MCP 도구 하나를 부른다 (읽기 전용 도구만 쓴다). 결과 JSON. 실패하면 RuntimeError"""
-    res = requests.post(URL + "/mcp", timeout=timeout, headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json"},
+    """bookoasis_assistant(tgup_*은 tgup) MCP 도구 하나를 부른다. 결과 JSON. 실패하면 RuntimeError"""
+    url, token = _target(name)
+    res = requests.post(url + "/mcp", timeout=timeout, headers={"Authorization": "Bearer " + token, "Accept": "application/json"},
                         json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments or {}}})
     body = res.json()
     result = body.get("result") or {}
