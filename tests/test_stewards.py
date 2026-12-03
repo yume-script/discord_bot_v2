@@ -101,3 +101,19 @@ def test_work_block(monkeypatch):
     assert stewards.work_block({"hosts": {}}, agents) == ""
     monkeypatch.setattr(loadshed, "_load", lambda: data)
     assert "지금 돌아가는 일" in stewards.prompt_block("강태오", agents)
+
+
+def test_work_block_many(monkeypatch):
+    """여러 일이 함께 돌면 다 잡는다 (CPU 많이 쓰는 순서로), 기준 아래의 자잘한 것은 뺀다"""
+    from poring_food import loadcause
+    from poring_food.clock import now_kst
+    agents = [_ag("애순이"), _ag("강태오"), _ag("소라", "ZEEPS 영상콘텐츠팀"), _ag("이나연", "ZEEPS 영상콘텐츠팀")]
+    monkeypatch.setattr("poring_food.agents._base_agents", lambda: agents)
+    at = now_kst().isoformat(timespec="seconds")
+    c = loadcause.classify([(120.0, "ffmpeg -i a -progress pipe:1 out.mp4"), (90.0, "python wtm downloader"),
+                            (30.0, "rclone move x y"), (3.0, "clamscan /")], None, 0)
+    assert c["names"]["encode"] == "-progress pipe:1" and c["names"]["webtoon"] == "wtm"
+    b = stewards.work_block({"hosts": {"plex01": {"at": at, "playing": 0, "cause": dict(c, at=at)}}}, agents)
+    assert "인코딩 (-progress pipe:1 120%)" in b and "웹툰·원고 내려받기와 북오아시스 입고 (wtm 90%)" in b and "Plex 새 영상 내려받기·입고 (rclone 30%)" in b
+    assert b.index("인코딩") < b.index("웹툰") < b.index("Plex 새 영상")    # 많이 쓰는 순서
+    assert "바이러스" not in b                                                 # 3%는 기준 아래
