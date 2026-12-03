@@ -444,6 +444,26 @@ def _post_group(agent: dict, group: str, text: str, data: dict, agents: list[dic
 
 
 # ===================================================================== 담당 업무 (실제 서비스 수치 = 실적, kpi.py)
+def _has_role(agent: dict) -> bool:
+    from . import stewards
+    try:
+        return agent["name"] in stewards.role_names()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _work_block(agent: dict) -> str:
+    """역할 있는 인물에게만: 지금 서버가 하고 있는 일 (대화에서도 그 일을 열심히 해내는 쪽으로 이야기하게)"""
+    if not _has_role(agent):
+        return ""
+    from . import stewards
+    try:
+        return stewards.work_block()
+    except Exception as e:  # noqa: BLE001
+        print(f"[경고] 지금 돌아가는 일 정보 실패: {e}")
+        return ""
+
+
 def _duty_block(agent: dict) -> str:
     from . import stewards
     try:
@@ -1036,6 +1056,8 @@ def _decide(agent: dict, st: dict, routine_hint: str, kakao: list[str], others: 
         "- 다른 사람에게 연락할 이유가 있으면(전할 말, 걱정, 반가움, 부탁, 그냥 수다) contact를 써라. "
         "억지로 매번 연락하지는 마라. 같은 장소에 있을 법하면 how를 '직접', 아니면 '메신저'.\n"
         "- 받은 통신이나 소식으로 마음이 바뀌었으면 state_change에, 오래 기억할 일이면 memory에 적어라.\n"
+        + ("- 일 이야기(연락·단톡방)는 [지금 돌아가는 일]을 최대한 열심히 해내는 쪽으로 해라 - 진행 상황, 막힌 곳, 서로 돕기. "
+           "서버 부하 단계 이야기만 되풀이하지 마라.\n" if _has_role(agent) else "")
         + group_rule + meeting_rule + arcade_rule
         + "- contact의 opening과 group_post의 text는 내가 실제로 하는 말이다. " + _voice(agent) + "\n"
         "반드시 JSON으로만 응답:\n"
@@ -1403,6 +1425,7 @@ def _turn(agent: dict, other: dict, how: str, place: str, transcript: list[dict]
             now_line,
             life.prompt_block(name),
             memory.prompt_block(name, [other["name"]], k=4),
+            _work_block(agent),
             f"[{other['name']}와의 관계] 친밀도 {rel.get('affinity', 0)} / 최근: "
             + (" / ".join(m["event"] for m in (rel.get("memories") or [])[-3:]) or "특별한 일 없음"),
         ) if b) + "\n\n"
@@ -1412,6 +1435,8 @@ def _turn(agent: dict, other: dict, how: str, place: str, transcript: list[dict]
         f"{name}로서 다음 한마디를 해라. 상대 속마음은 모른다 - 말과 분위기로만 짐작해라. "
         "지금 하고 있는 일은 '지금' 일로 말하고, 기억 속 일은 날짜를 오늘과 비교해 오늘/어제/며칠 전을 정확히 말해라. "
         "자기가 직접 겪거나 들은 적 없는 남의 가게 내부 사정은 아는 척하지 마라. "
+        + ("일 이야기가 나오면 지금 돌아가는 일을 최대한 열심히 해내는 쪽(진행·막힌 곳·서로 돕기)으로 하고, "
+           "서버 부하 단계 이야기만 되풀이하지 마라. " if _has_role(agent) else "")
         + ("이번이 마지막 말이니 자연스럽게 마무리해라. " if last_turn else "대화가 자연스럽게 끝날 때가 됐으면 end를 true로. ")
         + "\n" + _voice(agent, other["name"])
         + "\n반드시 JSON으로만 응답:\n"

@@ -82,3 +82,22 @@ def test_role_agents_limit(monkeypatch):
     assert stewards.kept_names() == ["애순이", "소라", "권지아"] and stewards._assigned("bookoasis") == "애순이"
     monkeypatch.setenv("PORING_ROLE_AGENTS", "0")                 # 0이면 예전처럼 담당자 모두 (12명)
     assert len(stewards.kept_names()) == 12 and stewards._assigned("assistant") == "강태오"
+
+
+def test_work_block(monkeypatch):
+    """지금 돌아가는 일(재생·서버가 하는 일)을 담당자와 함께 - 그 일을 열심히 해내는 이야기를 하게"""
+    from poring_food.clock import now_kst
+    agents = [_ag("애순이"), _ag("강태오"), _ag("소라", "ZEEPS 영상콘텐츠팀")]
+    monkeypatch.setattr("poring_food.agents._base_agents", lambda: agents)
+    at = now_kst().isoformat(timespec="seconds")
+    data = {"hosts": {"plex01": {"at": at, "playing": 1, "cause": {"cause": "webtoon", "top": "wtm 80%", "at": at}},
+                      "old": {"at": "2000-01-01T00:00:00", "playing": 5, "cause": {"cause": "encode", "at": "2000-01-01T00:00:00"}}}}
+    b = stewards.work_block(data, agents)
+    assert "영상 재생 1개" in b and "웹툰·원고 내려받기" in b and "wtm 80%" in b and "강태오" in b
+    assert "인코딩" not in b and "재생 5개" not in b          # 오래된 측정은 뺀다
+    assert "최대한" in b and "주제가 아니다" in b
+    idle = stewards.work_block({"hosts": {"plex01": {"at": at, "playing": 0}}}, agents)
+    assert "밀린 일" in idle
+    assert stewards.work_block({"hosts": {}}, agents) == ""
+    monkeypatch.setattr(loadshed, "_load", lambda: data)
+    assert "지금 돌아가는 일" in stewards.prompt_block("강태오", agents)
