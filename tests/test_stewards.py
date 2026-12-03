@@ -60,3 +60,25 @@ def test_key_people_uses_stewards():
 def test_tool():
     from poring_food import tools
     assert "get_town_stewards" in {t.name for t in tools.PORING_FOOD_TOOLS}
+
+
+def test_role_agents_limit(monkeypatch):
+    """PORING_ROLE_AGENTS(기본 5): 중요한 시스템 담당자부터 5명만 남기고, 빠진 담당자의 시스템은 BACKUP을 따라 남은 사람에게"""
+    monkeypatch.setenv("PORING_ROLE_ONLY", "1")
+    monkeypatch.delenv("PORING_ROLE_AGENTS", raising=False)
+    monkeypatch.delenv("PORING_STEWARDS", raising=False)
+    kept = stewards.kept_names()
+    assert kept == ["애순이", "소라", "권지아", "정하린", "이나연"]
+    assert stewards.role_names() == set(kept)
+    owner = {k: stewards._assigned(k) for k in stewards.SYSTEMS}
+    assert set(owner.values()) <= set(kept)                       # 모든 시스템에 남은 사람이 담당
+    assert owner["assistant"] == "정하린" and owner["tautulli"] == "소라" and owner["litellm"] == "권지아"
+    assert stewards.roles_of("정하린") == ["bookoasis", "assistant", "upload"]
+    agents = [_ag(n) for n in kept]
+    monkeypatch.setattr("poring_food.agents._base_agents", lambda: agents)
+    assert stewards.steward("clamav", agents) == "권지아"
+    assert "원고 운반 자동화 봇" in stewards.prompt_block("정하린", agents)
+    monkeypatch.setenv("PORING_ROLE_AGENTS", "3")
+    assert stewards.kept_names() == ["애순이", "소라", "권지아"] and stewards._assigned("bookoasis") == "애순이"
+    monkeypatch.setenv("PORING_ROLE_AGENTS", "0")                 # 0이면 예전처럼 담당자 모두 (12명)
+    assert len(stewards.kept_names()) == 12 and stewards._assigned("assistant") == "강태오"
