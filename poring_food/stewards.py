@@ -81,21 +81,64 @@ def _overrides() -> dict[str, str]:
     return out
 
 
+# 에이전트 수를 줄였을 때(PORING_ROLE_AGENTS) 누구를 남길지: 이 순서로 시스템 담당자를 남긴다 (중요한 시스템부터)
+PRIORITY = ("chair", "plex", "loadshed", "bookoasis", "ff", "assistant", "ym_player", "tautulli", "litellm", "upload",
+            "clamav", "vaultwarden", "warproxy")
+# 담당자가 빠지면 그 시스템을 넘겨받는 시스템 (그 담당도 빠졌으면 다시 따라가고, 끝까지 없으면 조정자)
+BACKUP = {"ff": "plex", "ym_player": "ff", "tautulli": "plex", "assistant": "bookoasis", "upload": "bookoasis",
+          "litellm": "loadshed", "clamav": "loadshed", "vaultwarden": "loadshed", "warproxy": "loadshed",
+          "plex": "chair", "bookoasis": "chair", "loadshed": "chair"}
+
+
+def _limit() -> int:
+    """역할 있는 인물 중 LLM 에이전트로 쓸 수 (PORING_ROLE_ONLY일 때만, 기본 5, 0이면 모두)"""
+    if os.getenv("PORING_ROLE_ONLY", "1") in ("0", "false", "False", ""):
+        return 0
+    try:
+        return max(0, int(os.getenv("PORING_ROLE_AGENTS", "5")))
+    except ValueError:
+        return 5
+
+
+def _default(key: str) -> str:
+    return _overrides().get(key) or SYSTEMS[key]["steward"]
+
+
+def kept_names() -> list[str]:
+    """에이전트로 남는 담당자들 (PRIORITY 순서로 앞에서 _limit()명, 조정자는 늘 포함)"""
+    order = list(dict.fromkeys([CHAIR] + [_default(k) for k in PRIORITY if k in SYSTEMS]
+                               + [_default(k) for k in SYSTEMS]))
+    n = _limit()
+    return order[:n] if n else order
+
+
+def _assigned(key: str) -> str:
+    """에이전트 수를 줄였으면 빠진 담당자의 시스템을 BACKUP을 따라 남은 사람에게"""
+    kept = set(kept_names())
+    k, seen = key, set()
+    while k in SYSTEMS and k not in seen:
+        seen.add(k)
+        name = CHAIR if k == "chair" else _default(k)
+        if name in kept:
+            return name
+        k = BACKUP.get(k, "chair")
+    return CHAIR
+
+
 def role_names() -> set[str]:
-    """맡은 역할(시스템)이 있는 인물 이름들 - 조정자 포함, PORING_STEWARDS로 바꾼 담당도 (역할 없는 인물은 LLM 에이전트에서 뺀다)"""
-    over = _overrides()
-    return {CHAIR} | {over.get(k) or v["steward"] for k, v in SYSTEMS.items()}
+    """맡은 역할(시스템)이 있는 인물 이름들 - 조정자 포함, PORING_STEWARDS로 바꾼 담당도 (역할 없는 인물은 LLM 에이전트에서 뺀다).
+    PORING_ROLE_AGENTS(기본 5)명으로 줄였으면 남은 사람들만"""
+    return set(kept_names())
 
 
 def roles_of(name: str) -> list[str]:
-    """그 인물이 맡은 시스템 키들"""
-    over = _overrides()
-    return [k for k, v in SYSTEMS.items() if (over.get(k) or v["steward"]) == name]
+    """그 인물이 맡은 시스템 키들 (빠진 담당자에게서 넘겨받은 것 포함)"""
+    return [k for k in SYSTEMS if _assigned(k) == name]
 
 
 def steward(key: str, agents: list[dict] | None = None) -> str:
     """지금 그 시스템을 맡은 사람 (담당자가 쉬는 중이면 같은 소속의 다른 인물, 없으면 조정자)."""
-    want = _overrides().get(key) or SYSTEMS[key]["steward"]
+    want = _assigned(key)
     if agents is None:
         try:
             from .agents import load_agents
@@ -110,7 +153,7 @@ def steward(key: str, agents: list[dict] | None = None) -> str:
         company = next((a.get("company") for a in _base_agents() if a["name"] == want), "")
     except Exception:  # noqa: BLE001
         company = ""
-    taken = {_overrides().get(k) or s["steward"] for k, s in SYSTEMS.items()}
+    taken = {_assigned(k) for k in SYSTEMS}
     alt = [a["name"] for a in agents if company and a.get("company") == company and a["name"] not in taken]
     alt = alt or [a["name"] for a in agents if company and a.get("company") == company]
     return alt[0] if alt else (CHAIR if CHAIR in names else want)
