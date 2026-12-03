@@ -1117,8 +1117,9 @@ def hold_council(event: dict, now: datetime | None = None, council=None) -> dict
              f"호스트 전체에서 CPU를 많이 쓰는 곳(머신 대비): {guests}\n"
              f"가려낸 원인: {info['label']}" + (f" ({(st.get('cause') or {}).get('top', '')})" if (st.get('cause') or {}).get('top') else "") + "\n"
              + "\n".join(f"- {stewards.SYSTEMS[k]['label']}: {stewards.status_line(k, data)}" for k in parties if k in stewards.SYSTEMS)
-             + "\n\n[보고 요령] 내 시설이 지금 부하의 원인인지 아닌지, 얼마나 쓰고 있는지 위 숫자로 보고한다. "
-               "원인이 내 쪽이면 인정하고 얼마나 줄일 수 있는지, 아니면 누구 쪽인지 짚는다.")
+             + "\n\n[보고 요령] 내 시설이 지금 무슨 일을 얼마나 해내고 있는지(그 일이 부하의 원인인지) 위 숫자로 보고한다. "
+               "목표는 일을 멈추지 않고 끝까지 해내는 것 - 원인이 내 쪽이어도 시청을 지키면서 일을 계속할 방법(순서 바꾸기·잠깐 나누기)을 "
+               "먼저 내고, 정말 줄여야 하면 얼마만큼만인지 말한다.")
     try:
         res = (council or stewards.council)("서버 부하 대책 회의", facts, parties, COUNCIL_SPEC)
     except Exception as e:  # noqa: BLE001

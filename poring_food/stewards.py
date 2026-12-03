@@ -35,7 +35,8 @@ CHAIR = "애순이"
 
 SYSTEMS = {
     "chair": {"label": "전체 조정", "facility": "편집국 대표실", "steward": CHAIR,
-              "wants": "모든 시설이 최대한 살아 있게 조율하되 목표 순서(시청·독서 > 서버 95% > 자료 등록)를 지킨다"},
+              "wants": "지금 돌아가는 일(재생·웹툰 받기·영상 입고·인코딩·서가 등록)이 최대한 많이, 빨리 끝나게 사람과 서버 힘을 몰아 준다 "
+                       "(순서: 시청·독서 > 서버 95% > 자료 등록)"},
     "plex": {"label": "Plex 시청", "facility": "영상팀 상영관", "steward": "소라",
              "wants": "지금 영상을 보는 손님이 버퍼링 없이 끝까지 보게 한다 - 시청 중엔 다른 일이 양보해야 한다"},
     "ff": {"label": "flaskfarm (plex_mate rclone 새로 고침·GDS 감시)", "facility": "영상팀 이야기 배급소", "steward": "이나연",
@@ -50,7 +51,8 @@ SYSTEMS = {
     "tautulli": {"label": "Tautulli (시청 집계)", "facility": "영상팀 시청 집계 모니터", "steward": "배수진",
                  "wants": "관객 집계와 재생 알림이 멈추지 않게 한다"},
     "loadshed": {"label": "서버 조절 (부하 단계)", "facility": "메인 서버", "steward": "권지아",
-                 "wants": "부하 지수를 95% 아래로 지키고, 꼭 필요한 만큼만 늦추고 바로 되돌린다"},
+                 "wants": "서버 힘을 남김없이 지금 돌아가는 일에 쓰게 한다 - 95%까지는 늦추지 않고 일을 더 돌리며, "
+                         "넘을 때만 꼭 필요한 만큼 잠깐 늦추고 바로 되돌린다"},
     "litellm": {"label": "LiteLLM", "facility": "시설관리팀 리소스 중계탑", "steward": "고민수",
                 "wants": "거리 사람들의 주문(LLM 요청)이 막히지 않게 한다"},
     "vaultwarden": {"label": "vaultwarden", "facility": "거리 열쇠지기 탑", "steward": "서경호",
@@ -211,6 +213,43 @@ def status_line(key: str, data: dict | None = None) -> str:
     return ""
 
 
+# 지금 돌아가는 일 (loadcause의 원인 -> 그 일을 맡은 시스템)
+WORK = {"webtoon": ("웹툰·원고 내려받기와 북오아시스 입고", "assistant"),
+        "download": ("Plex 새 영상 내려받기·입고", "ff"),
+        "encode": ("텔레그램 자동 올리기 인코딩", "ym_player"),
+        "scan": ("바이러스 검사", "clamav")}
+WORK_FRESH_MIN = 15
+
+
+def work_block(data: dict | None = None, agents: list[dict] | None = None) -> str:
+    """[지금 돌아가는 일] 재생 수와 서버가 실제로 하고 있는 일(loadshed가 매분 가려낸 원인) - 에이전트들이 이 일을
+    최대한 열심히 해내는 이야기를 하게. 측정이 오래됐으면 그 서버는 뺀다."""
+    from datetime import timedelta
+    data = data if data is not None else loadshed._load()
+    since = (now_kst() - timedelta(minutes=WORK_FRESH_MIN)).isoformat()
+    hosts = {h: st for h, st in (data.get("hosts") or {}).items() if st.get("at", "") >= since}
+    if not hosts:
+        return ""
+    lines = []
+    playing = sum(int(st.get("playing") or 0) for st in hosts.values())
+    if playing:
+        lines.append(f"- 영상 재생 {playing}개" + (" (버벅임 있음 - 먼저 풀어야 함)" if any(st.get("struggling") for st in hosts.values()) else "")
+                     + f" - 담당 {steward('plex', agents)}")
+    seen = set()
+    for st in hosts.values():
+        c = st.get("cause") or {}
+        k = c.get("cause")
+        if k in WORK and k not in seen and c.get("at", "") >= since:
+            seen.add(k)
+            label, key = WORK[k]
+            lines.append(f"- {label}" + (f" ({c['top']})" if c.get("top") else "") + f" - 담당 {steward(key, agents)}")
+    if not lines:
+        lines.append("- 지금 눈에 띄게 돌아가는 일은 없다 - 밀린 일(웹툰 받기·영상 입고·텔레그램 올리기)을 당겨서 할 때")
+    return ("[지금 돌아가는 일 - 이 일들을 최대한 많이, 빨리 끝내는 게 우리 일이다]\n" + "\n".join(lines) + "\n"
+            "일 이야기를 할 때는 이 일들의 진행(얼마나 됐는지, 어디가 막혔는지, 누가 도우면 빨라지는지)을 먼저 말한다. "
+            "서버 부하 단계는 일을 실제로 막을 때만 꺼내는 조건일 뿐 이야기의 주제가 아니다.")
+
+
 def prompt_block(name: str, agents: list[dict] | None = None) -> str:
     keys = owned_by(name, agents)
     if name == steward("chair", agents):
@@ -220,9 +259,12 @@ def prompt_block(name: str, agents: list[dict] | None = None) -> str:
     data = loadshed._load()
     lines = [f"- {SYSTEMS[k]['facility']} (실제: {SYSTEMS[k]['label']}) - 내가 지킬 것: {SYSTEMS[k]['wants']}"
              + (f" / 지금: {s}" if (s := status_line(k, data)) else "") for k in keys]
+    work = work_block(data, agents)
     return ("[내가 맡은 거리 시설 - 실제 서버 프로그램]\n" + "\n".join(lines) + "\n"
-            "내 시설이 기능을 잃지 않게 챙기고, 다른 시설 때문에 내 시설이 밀리면 그 담당자에게 따지거나 부탁하고, "
-            "내 시설이 남에게 짐이 되면 양보할 줄도 안다. 다만 거리의 순서(시청·독서 > 서버 안정 > 자료 등록)는 넘지 않는다.")
+            "내 시설이 지금 하는 일을 최대한 열심히, 많이 해내는 게 내 몫이다 - 진행을 챙기고, 막히면 풀 방법을 찾고, "
+            "다른 시설 때문에 내 일이 밀리면 그 담당자에게 따지거나 부탁하고, 내 시설이 남의 일을 막으면 양보할 줄도 안다. "
+            "다만 거리의 순서(시청·독서 > 서버 안정 > 자료 등록)는 넘지 않는다."
+            + (f"\n\n{work}" if work else ""))
 
 
 # ===================================================================== 조율 회의
@@ -255,8 +297,9 @@ def council(topic: str, facts: str, parties: list[str], decision_spec: str, *, c
         user = (f"[시설 조율] {topic}\n[실제 상황 - 숫자]\n{facts}\n\n[내가 맡은 시설] {SYSTEMS[key]['facility']} "
                 f"(실제: {SYSTEMS[key]['label']}) - {SYSTEMS[key]['wants']}\n[지금까지 오간 말]\n{talk}\n\n"
                 + ("나는 지금 자는 중이라 미리 남겨 둔 메모로 의견을 낸다. " if asleep else "")
-                + "내 시설 입장에서 할 말을 1~2문장으로 해라. 내 시설에 손해면 따지거나 조건을 걸고, 남의 말에 반박해도 된다. "
-                "숫자 근거를 하나는 넣고, 거리 순서(시청·독서 > 서버 안정 > 자료 등록)는 인정한다. 작품 제목·계정은 말하지 않는다.\n"
+                + "내 시설 입장에서 할 말을 1~2문장으로 해라. 초점은 내 시설이 지금 하는 일을 멈추지 않고 최대한 해내는 것이다 - "
+                "일을 줄이자는 말보다 어떻게 하면 일을 계속(또는 더) 돌릴 수 있는지를 먼저 말한다. 내 일에 손해면 따지거나 조건을 걸고, "
+                "남의 말에 반박해도 된다. 숫자 근거를 하나는 넣고, 거리 순서(시청·독서 > 서버 안정 > 자료 등록)는 인정한다. 작품 제목·계정은 말하지 않는다.\n"
                 + ag._voice(a) + '\nJSON으로만: {"say": "할 말"}')
         if speak is not None:
             return speak(key, name, user)
@@ -275,7 +318,8 @@ def council(topic: str, facts: str, parties: list[str], decision_spec: str, *, c
     talk = "\n".join(f"{t['speaker']}({SYSTEMS[t['system']]['label']}): {t['line']}" for t in lines)
     chair_user = (f"[시설 조율 - 내가 정한다] {topic}\n[실제 상황]\n{facts}\n[담당자들 의견]\n{talk or '(의견 없음)'}\n\n"
                   "목표 순서(1 시청·독서가 불편 없게 2 서버 부하 95% 아래 3 자료를 최대한 DB에)에 맞게, 담당자들 말 중 "
-                  "근거가 맞는 쪽을 골라 결론을 낸다. 한쪽만 이기게 하지 말고 서로 조금씩 양보하는 안이 있으면 그걸로.\n"
+                  "근거가 맞는 쪽을 골라 결론을 낸다. 지금 돌아가는 일을 최대한 살려서 끝까지 해내는 안을 고르고, 늦추는 것은 "
+                  "시청·독서나 서버가 정말 위험할 때만 최소로. 한쪽만 이기게 하지 말고 서로 조금씩 양보하는 안이 있으면 그걸로.\n"
                   f"{decision_spec}\n'say'에는 내 말투로 결론을 알리는 1~2문장(누구 말을 받아들였는지)을 넣는다.")
     if conclude is not None:
         decision = conclude(chair_user) or {}
