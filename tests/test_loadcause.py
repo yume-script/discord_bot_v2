@@ -22,7 +22,7 @@ def test_parse_ps_and_classify():
     # 프로세스를 못 봤으면 컨테이너 통계로
     assert loadcause.classify(None, {"flaskfarm": 150.0, "bookoasis": 20.0}, 0)["cause"] == "download"
     # 뚜렷한 원인이 없는데 보는 사람이 있으면 재생, 아무도 없으면 알 수 없음
-    assert loadcause.classify([(12.0, "python something")], None, 3) == {"cause": "playback", "label": "영상 재생(시청)", "top": "재생 3건", "shares": {}}
+    assert loadcause.classify([(12.0, "python something")], None, 3) == {"cause": "playback", "label": "영상 재생(시청)", "top": "재생 3건", "shares": {}, "names": {}}
     assert loadcause.classify([(12.0, "python something")], None, 0)["cause"] == "other"
     # 둘이 비슷하게 크면(뚜렷하지 않으면) 재생 중일 땐 재생으로 본다
     assert loadcause.classify([(100.0, "bookoasis_assistant"), (95.0, "rclone copy")], None, 1, struggling=True)["cause"] == "playback"

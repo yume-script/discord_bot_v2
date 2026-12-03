@@ -99,7 +99,7 @@ def kind_of(text: str) -> str | None:
 
 def classify(procs: list[tuple[float, str]] | None, containers: dict[str, float] | None,
              playing: int | None = None, struggling: bool = False) -> dict:
-    """원인 하나: {"cause", "label", "top": "이름 123%" 또는 "", "shares": {종류: CPU 합}}.
+    """원인 하나: {"cause", "label", "top": "이름 123%" 또는 "", "shares": {종류: CPU 합}, "names": {종류: 가장 많이 쓰는 것의 낱말}}.
     프로세스 목록이 있으면 그것으로(컨테이너 안 프로세스도 호스트에서 보인다), 없으면 컨테이너 통계로."""
     shares: dict[str, float] = {}
     best: dict[str, tuple[float, str]] = {}
@@ -125,7 +125,8 @@ def classify(procs: list[tuple[float, str]] | None, containers: dict[str, float]
         top = f"{best[cause][1]} {shares[cause]:.0f}%"
     elif cause == "playback" and playing:
         top = f"재생 {playing}건"
-    return {"cause": cause, "label": CAUSES[cause]["label"], "top": top, "shares": {k: round(v, 1) for k, v in shares.items()}}
+    return {"cause": cause, "label": CAUSES[cause]["label"], "top": top, "shares": {k: round(v, 1) for k, v in shares.items()},
+            "names": {k: w for k, (_c, w) in best.items()}}   # 종류마다 가장 많이 쓰는 것 (지금 돌아가는 일 - 여러 개)
 
 
 def parse_host_top(out: str) -> dict | None:

@@ -219,6 +219,7 @@ WORK = {"webtoon": ("웹툰·원고 내려받기와 북오아시스 입고", "as
         "encode": ("텔레그램 자동 올리기 인코딩", "ym_player"),
         "scan": ("바이러스 검사", "clamav")}
 WORK_FRESH_MIN = 15
+WORK_MIN_CPU = float(os.getenv("PORING_WORK_MIN_CPU", "10"))   # 이만큼(코어 하나의 %)은 써야 "돌아가는 일"로 친다
 
 
 def work_block(data: dict | None = None, agents: list[dict] | None = None) -> str:
@@ -235,14 +236,21 @@ def work_block(data: dict | None = None, agents: list[dict] | None = None) -> st
     if playing:
         lines.append(f"- 영상 재생 {playing}개" + (" (버벅임 있음 - 먼저 풀어야 함)" if any(st.get("struggling") for st in hosts.values()) else "")
                      + f" - 담당 {steward('plex', agents)}")
-    seen = set()
+    # 여러 일이 함께 돌면 다 잡는다: 종류별 CPU 합(shares)이 WORK_MIN_CPU 이상이면 모두 (가려낸 원인 하나는 기준 아래여도 넣는다)
+    found: dict[str, tuple[float, str]] = {}
     for st in hosts.values():
         c = st.get("cause") or {}
-        k = c.get("cause")
-        if k in WORK and k not in seen and c.get("at", "") >= since:
-            seen.add(k)
-            label, key = WORK[k]
-            lines.append(f"- {label}" + (f" ({c['top']})" if c.get("top") else "") + f" - 담당 {steward(key, agents)}")
+        if c.get("at", "") < since:
+            continue
+        shares, names = c.get("shares") or {}, c.get("names") or {}
+        for k in WORK:
+            cpu = float(shares.get(k) or 0)
+            if (cpu >= WORK_MIN_CPU or k == c.get("cause")) and cpu >= found.get(k, (-1.0, ""))[0]:
+                top = f"{names[k]} {cpu:.0f}%" if names.get(k) and cpu else (c.get("top", "") if k == c.get("cause") else "")
+                found[k] = (cpu, top)
+    for k, (_cpu, top) in sorted(found.items(), key=lambda kv: kv[1][0], reverse=True):
+        label, key = WORK[k]
+        lines.append(f"- {label}" + (f" ({top})" if top else "") + f" - 담당 {steward(key, agents)}")
     if not lines:
         lines.append("- 지금 눈에 띄게 돌아가는 일은 없다 - 밀린 일(웹툰 받기·영상 입고·텔레그램 올리기)을 당겨서 할 때")
     return ("[지금 돌아가는 일 - 이 일들을 최대한 많이, 빨리 끝내는 게 우리 일이다]\n" + "\n".join(lines) + "\n"
