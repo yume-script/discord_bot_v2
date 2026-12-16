@@ -1088,6 +1088,30 @@ def _notify_village(done: list) -> None:
             say=str(a.get("why") or "")[:60], reply=_VILLAGE_WORD[do])
 
 
+# 부하 대책 회의(담당 보고 -> 대표 지시)에서 오간 '대화'를 마을의 '대화 창'에 그대로 보여 준다.
+# 담당자 발언은 '담당 -> 대표' 대화로, 대표의 결론은 '대표 -> 담당들' 대화로 남긴다
+# (kind="ask" 로 보내면 마을이 전용 대화 창에 쌓는다; 읽기 전용·연출 전용, 실패는 조용히 무시).
+def _notify_village_council(res: dict | None) -> None:
+    if not res:
+        return
+    try:
+        from core import village_bridge
+    except Exception:
+        return
+    if not village_bridge.enabled():
+        return
+    chair = (str(res.get("chair") or "").strip()) or "대표"
+    for t in (res.get("lines") or []):
+        name = str(t.get("speaker") or "").strip()
+        line = str(t.get("line") or "").strip()
+        if not name or not line:
+            continue
+        village_bridge.post_event(name, chair, kind="ask", icon="🗣️", say=line[:300])
+    say = str(((res.get("decision") or {}).get("say")) or "").strip()
+    if say:
+        village_bridge.post_event(chair, "담당들", kind="ask", icon="🧑‍⚖️", say=say[:300])
+
+
 # ===================================================================== 부하 대책 회의 (담당 보고 -> 대표 지시)
 def _directives() -> dict:
     try:
@@ -1161,6 +1185,7 @@ def hold_council(event: dict, now: datetime | None = None, council=None) -> dict
     except Exception as e:  # noqa: BLE001
         print(f"[서버 조절] 부하 대책 회의 실패: {e}")
         res = None
+    _notify_village_council(res)   # 회의에서 오간 대화를 마을 '대화 창'에 보여 준다
     store = _directives()
     store.setdefault("held", {})[host] = now.isoformat(timespec="seconds")
     d = (res or {}).get("decision") or {}
