@@ -23,6 +23,7 @@ INITIAL_COGS = [
     "cogs.chat",
     "cogs.redroid_watch",
     "cogs.poring_food",
+    "cogs.village",
 ]
 
 

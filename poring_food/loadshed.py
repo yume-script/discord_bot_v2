@@ -1049,7 +1049,43 @@ def step(now: datetime | None = None, measurer=None, docker=None, throttler=None
     if done:
         data["log"] = (data.get("log") or [])[-99:] + [{**a, "at": now.isoformat(timespec="minutes")} for a in done]
     _save(data)
+    _notify_village(done)
     return done
+
+
+# 마을(proxmox-village) 연출: 서버 조절이 실제 조치를 할 때마다, '비서'가 담당 캐릭터에게
+# 가서 업무 지시를 하는 전달 연출을 마을에 남긴다(읽기 전용, 실패는 조용히 무시 - 실제 제어엔
+# 영향 없음). 조치 이름 -> 마을 주민 이름 매핑은 선택(PORING_LOADSHED_VILLAGE_NAMES, JSON).
+_VILLAGE_SECRETARY = os.getenv("PORING_LOADSHED_VILLAGE_SECRETARY", "비서").strip() or "비서"
+try:
+    _VILLAGE_NAME_MAP = json.loads(os.getenv("PORING_LOADSHED_VILLAGE_NAMES", "") or "{}")
+    if not isinstance(_VILLAGE_NAME_MAP, dict):
+        _VILLAGE_NAME_MAP = {}
+except ValueError:
+    _VILLAGE_NAME_MAP = {}
+_VILLAGE_WORD = {"stop": "내림", "start": "다시 올림", "throttle": "늦춤", "unthrottle": "되돌림"}
+_VILLAGE_ICON = {"stop": "⛔", "start": "✅", "throttle": "🐢", "unthrottle": "✅"}
+
+
+def _notify_village(done: list) -> None:
+    try:
+        from core import village_bridge
+    except Exception:
+        return
+    if not village_bridge.enabled():
+        return
+    for a in done or []:
+        do = a.get("do")
+        if do not in _VILLAGE_WORD:        # stage(경보 단계) 등 캐릭터별 지시가 아닌 것은 건너뜀
+            continue
+        name = str(a.get("name") or "").strip()
+        if not name:
+            continue
+        target = str(_VILLAGE_NAME_MAP.get(name, name))
+        village_bridge.post_event(
+            _VILLAGE_SECRETARY, target, kind="업무지시",
+            icon=_VILLAGE_ICON.get(do, "📋"),
+            say=str(a.get("why") or "")[:60], reply=_VILLAGE_WORD[do])
 
 
 # ===================================================================== 부하 대책 회의 (담당 보고 -> 대표 지시)

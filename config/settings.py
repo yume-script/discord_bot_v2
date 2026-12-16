@@ -142,3 +142,14 @@ PORING_KAKAO_ROOM_ID = os.environ.get("PORING_KAKAO_ROOM_ID", "")  # 예전 포�
 # LLM - 기본은 봇과 같은 LiteLLM. 포링푸드만 다른 모델을 쓰려면 지정 (예전 .env의 LLM_MODEL/SEARCH_MODEL)
 PORING_LLM_MODEL = os.environ.get("PORING_LLM_MODEL", "") or LITELLM_MODEL
 PORING_SEARCH_MODEL = os.environ.get("PORING_SEARCH_MODEL", "gemini-search")
+
+# ---------------------------------------------------------------------------
+# [신규] proxmox-village 마을 서버 중계 (cogs/village.py, poring_food/loadshed.py)
+#   디스코드에서 캐릭터에게 말을 걸면 이 주소의 /api/ask 로 넘겨 답을 받아 오고,
+#   부하 제어(loadshed)가 제한을 걸면 /api/event 로 '비서 → 담당' 업무지시 연출을 남긴다.
+#   비우면 중계/연출이 모두 꺼진다(봇의 기존 동작에는 영향 없음).
+# ---------------------------------------------------------------------------
+VILLAGE_URL = os.environ.get("PROXMOX_VILLAGE_URL", "").rstrip("/")
+VILLAGE_TIMEOUT = _int("PROXMOX_VILLAGE_TIMEOUT", 60)
+# 답을 그 캐릭터인 척 웹훅으로 보낼지(채널에 '웹훅 관리' 권한 필요). 0이면 봇이 그냥 답한다.
+VILLAGE_WEBHOOK = os.environ.get("PROXMOX_VILLAGE_WEBHOOK", "1") not in ("0", "false", "False", "")
