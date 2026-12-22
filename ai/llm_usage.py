@@ -1,7 +1,7 @@
 """
 이 봇이 보낸 LLM(LiteLLM 프록시) 요청 수를 직접 센다 - storage/llm_usage.db (SQLite).
 
-LiteLLM 프록시도 자기 사용 기록 API가 있지만(scripts/llm_usage_mcp.py가 읽는다), 프록시에 DB가 없거나
+LiteLLM 프록시도 자기 사용 기록 API가 있지만(proxmox-village mcp/llm_usage_mcp.py가 읽는다), 프록시에 DB가 없거나
 조회가 실패해도 이 봇이 얼마나 썼는지는 알 수 있게 봇 쪽에서도 센다. 프록시 숫자는 같은 LiteLLM을 쓰는
 다른 서비스까지 포함한 전체, 여기 숫자는 이 봇(채팅/MBTI/...)만이다.
 

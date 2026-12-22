@@ -6,23 +6,7 @@
 # - admin_only: true - 그 서버의 도구를 전부 관리자(ADMIN_DISCORD_IDS)만 실행할 수 있다.
 #   이름만으로는 조회처럼 보여도(read_file, list_containers 등) 민감한 정보에 닿는 서버에 쓴다.
 
-# scripts/server_status_mcp.py 주석대로 mcp 1.30이 확인된 이 봇의 venv로 실행한다.
-server_status:
-  transport: stdio
-  command: /mnt/discord_bot_v2/venv/bin/python3
-  args:
-    - "/mnt/discord_bot_v2/scripts/server_status_mcp.py"
-
-# LiteLLM 프록시 전체 + 이 봇이 직접 센 LLM 요청 수/토큰 (읽기 전용, 키는 응답에 안 나간다)
-# "오늘 LLM 몇 번 썼어?" 질문에 쓴다.
-llm_usage:
-  transport: stdio
-  command: /mnt/discord_bot_v2/venv/bin/python3
-  args:
-    - "/mnt/discord_bot_v2/scripts/llm_usage_mcp.py"
-  env:
-    LITELLM_BASE_URL: "${LITELLM_BASE_URL}"
-    LITELLM_API_KEY: "${LITELLM_API_KEY}"
+# 서버 상태(server_status)·LLM 사용량(llm_usage) 조회는 2026-12-22 proxmox-village 로 옮겼다 (마을 mcp/servers.yaml).
 
 # 모든 카톡방/디스코드 채널의 대화 로그가 한 DB에 있어서 관리자 전용
 sqlite:

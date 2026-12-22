@@ -32,11 +32,8 @@ deploy/     systemd 유닛 파일
 - `admin_only: true`를 붙인 서버(`sqlite`)의 도구는
   이름과 상관없이 관리자만 실행할 수 있다 - 전체 대화 로그처럼 "조회"만으로도 민감한 정보에 닿기 때문이다.
   파일 쓰기·docker 같은 시스템 제어 MCP(`filesystem`, `docker_local`, `docker_bookoasis`)는 2026-12-22에 뺐다.
-- `llm_usage`(`scripts/llm_usage_mcp.py`, 도구 `get_llm_usage`): 날짜별 LLM 요청 수/토큰. 두 가지를 같이 준다 -
-  `proxy` = LiteLLM 프록시 사용 기록 API(`/user/daily/activity`, 없으면 `/global/activity`, master 키 필요, 프록시에
-  `DATABASE_URL`이 있어야 기록이 있음 - 같은 프록시를 쓰는 다른 서비스까지 전체), `bot` = 이 봇이 직접 센 것
-  (`ai/llm_usage.py` → `storage/llm_usage.db`, 출처별: 채팅/MBTI/카톡통계). 프록시 조회가 안 돼도
-  봇 숫자는 나온다. 응답에 키는 들어가지 않는다.
+- 서버 상태(`server_status`)·LLM 사용량(`llm_usage`) 조회 MCP는 2026-12-22 proxmox-village로 옮겼다 (비서·litellm 주민 카드).
+  봇이 센 LLM 요청 수는 `ai/llm_usage.py` → `storage/llm_usage.db`에 계속 쌓인다.
 - **위험한 작업은 관리자도 확인 후 실행**: 서버 상태를 바꾸는 도구(`core/tool_policy.py` 기준 -
   컨테이너 정지, 파일 쓰기, 데이터 삭제 등)는 관리자 대화에서도 바로 실행되지 않는다. 봇이 실행할
   도구와 인자를 보여주고, 같은 채널에서 그 관리자가 3분 안에 `확인`이라고 답해야 실행된다(`취소`로

@@ -8,12 +8,12 @@
 > override의 plex-mcp-server·ssh 키 볼륨과 `LITELLM_MCP_STDIO_EXTRA_COMMANDS=ssh`도 더는 필요 없다. 아래는 처음 옮길 때의 안내.
 
 봇이 직접 띄우던 MCP 서버 6개(youtube, tautulli, plex, korea_weather, bookoasis, docker_bookoasis)를 같은 서버의
-LiteLLM(도커)이 띄우고, 봇은 LiteLLM의 `/mcp/` 하나로 붙는다. 봇 서버의 파일·DB를 보는 서버(filesystem, sqlite,
-memory, docker_local, server_status, llm_usage)는 밖으로 내보내지 않게 봇에 그대로 둔다.
+LiteLLM(도커)이 띄우고, 봇은 LiteLLM의 `/mcp/` 하나로 붙는다. 봇 서버의 파일·DB를 보는 서버(sqlite,
+memory)는 밖으로 내보내지 않게 봇에 그대로 둔다. (filesystem·docker는 2026-12-22에 뺐고, server_status·llm_usage는 proxmox-village로 옮겼다.)
 
 ```
 봇 ──HTTP──> LiteLLM /mcp/ ──stdio──> youtube / tautulli / plex / korea_weather / bookoasis / docker_bookoasis
-봇 ──stdio──> filesystem / sqlite / memory / docker_local / server_status / llm_usage   (그대로)
+봇 ──stdio──> sqlite / memory   (그대로)
 ```
 
 LiteLLM 컨테이너 안에서 MCP 서버를 띄우므로 포트를 새로 열지 않는다. 대신 LiteLLM 이미지에 node·uv·ssh를 넣는다.
