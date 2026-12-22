@@ -3,11 +3,10 @@ proxmox-village(마을 서버) 중계 클라이언트 — 얇은 연결만 담�
 
 - ask(to, text): 비동기. 디스코드에서 받은 질문을 마을 /api/ask 로 넘겨, 담당
   캐릭터(마을이 들고 있는 대화/모델/키)의 답만 받아 온다. cogs/village.py 가 쓴다.
-- post_event(...): 동기(requests). 부하 제어(loadshed) 같은 외부 사건을 마을 /api/event
-  로 알려, 마을에서 '비서 → 담당' 전달(업무지시) 연출이 보이게 한다. loadshed 가 쓴다.
+봇은 마을에 질문만 전한다 — 시스템 상태를 보내거나 바꾸지 않는다.
 
 주소는 settings.VILLAGE_URL(.env PROXMOX_VILLAGE_URL). 비어 있으면 아무 것도 하지 않고
-조용히 (ok=False / False) 를 돌려준다 — 봇의 기존 동작에는 영향이 없다.
+조용히 (ok=False) 를 돌려준다 — 봇의 기존 동작에는 영향이 없다.
 """
 from __future__ import annotations
 
@@ -46,23 +45,3 @@ async def ask(to: str, text: str) -> dict:
         return {"ok": False, "error": "마을 서버 응답을 이해하지 못했어요"}
     return data
 
-
-def post_event(from_: str, to: str, kind: str = "", icon: str = "📦",
-               say: str = "", reply: str = "") -> bool:
-    """마을 /api/event 로 '전달(심부름)' 사건을 남긴다(연출 전용, 읽기 전용).
-    동기 함수 — loadshed 같은 동기 코드에서 바로 부를 수 있다. 실패는 조용히 False."""
-    if not settings.VILLAGE_URL:
-        return False
-    import requests
-
-    try:
-        r = requests.post(
-            settings.VILLAGE_URL + "/api/event",
-            json={"from": from_, "to": to, "kind": kind, "icon": icon,
-                  "say": say, "reply": reply},
-            timeout=5,
-        )
-        return r.status_code == 200
-    except Exception as e:
-        log.debug("village post_event 실패: %s", e)
-        return False

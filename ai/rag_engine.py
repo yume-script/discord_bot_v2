@@ -13,7 +13,6 @@ from ai.llm_client import build_chat_model, message_text
 from ai.local_tools import LOCAL_TOOLS
 from ai.rss_feed import RSS_FEED_TOOLS
 from ai.mcp_manager import get_tools
-from poring_food.tools import PORING_FOOD_TOOLS
 from ai.prompts import build_system_prompt
 from core import pending_actions
 from core.conversation_store import get_recent_context
@@ -78,9 +77,9 @@ async def a_query(
 
     familiar: 카톡 애순이 말투만 고른다 (True=해요체 위주, False=합쇼체 위주). 권한과 무관.
     """
-    # 포링푸드 도구는 봇 안의 함수다(예전엔 poring_food MCP 서버였음). 혹시 MCP 쪽에 같은 이름의
-    # 도구가 남아 있으면(예전 yaml) 이름이 겹쳐 LLM이 호출 자체를 거부하므로 로컬 쪽을 우선한다.
-    local_tools = [*LOCAL_TOOLS, *RSS_FEED_TOOLS, *PORING_FOOD_TOOLS]
+    # 봇 안의 도구(날씨·RSS 등)와 MCP 쪽에 같은 이름이 있으면 이름이 겹쳐 LLM이 호출 자체를
+    # 거부하므로 로컬 쪽을 우선한다.
+    local_tools = [*LOCAL_TOOLS, *RSS_FEED_TOOLS]
     local_names = {t.name for t in local_tools}
     tools = [*local_tools, *(t for t in get_tools() if t.name not in local_names)]
     tools_by_name = {t.name: t for t in tools}

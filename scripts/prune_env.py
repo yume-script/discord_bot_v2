@@ -154,7 +154,7 @@ def main(argv=None) -> int:
         print("\n지울 것이 없습니다.")
         return 0
     if not args.apply:
-        print(f"\n(보여 주기만 했습니다. 지우려면 --apply)")
+        print("\n(보여 주기만 했습니다. 지우려면 --apply)")
         return 0
     with open(args.env, encoding="utf-8") as f:
         lines = f.read().splitlines(keepends=True)

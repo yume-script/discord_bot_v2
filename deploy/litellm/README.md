@@ -51,4 +51,4 @@ LiteLLM 컨테이너 안에서 MCP 서버를 띄우므로 포트를 새로 열�
 - `url`·`headers`의 `${VAR}`도 .env 값으로 (키를 yaml=git에 적지 않게)
 - 게이트웨이 도구 이름 `plex-get_library_stats` -> 서버 `plex`의 `get_library_stats` (구분자 `-`·`__`·`_`·`.`·`/`, 긴 서버 이름부터)
 - `admin_only_servers`의 도구는 관리자 전용 (지금의 `admin_only: true`와 같게), 어느 서버 것인지 모르는 도구도 관리자 전용 서버가 있으면 관리자 전용
-- `server_session("plex")`(포링푸드 지표 등)과 `scripts/new_content_notifier.py`도 게이트웨이를 거쳐 원래 이름으로 호출
+- `server_session("plex")`도 게이트웨이를 거쳐 원래 이름으로 호출

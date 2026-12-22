@@ -5,13 +5,9 @@
 보조 계정은 필요할 때 send()로 말만 한다. 그래서 같은 메시지에 여러 봇이 각자 반응하는 중복
 응답이 생길 수 없고, Message Content 같은 특수 권한(privileged intent)이나 명령어 등록도 필요 없다.
 
-- 애순이(AESUN_BOT_TOKEN): 카톡 연동 채널의 애순이 답장, 포링푸드 일지/연재 드라마 장면 (cogs/chat.py,
-  cogs/poring_food.py)
-- 소라(SORA_BOT_TOKEN): 포링푸드 두 번째 LLM 에이전트 - 에이전트끼리의 대화를 포링푸드 채널에 올린다
-- 카제(KAJE_BOT_TOKEN): 봇 토큰 없는 에이전트들이 말하는 채널 웹훅을 찾거나 만드는 관리용 계정
-  (채널에 "웹후크 관리" 권한 필요. PORING_AGENT_WEBHOOK_URL을 직접 넣으면 필요 없음)
+- 애순이(AESUN_BOT_TOKEN): 카톡 연동 채널의 애순이 답장 (cogs/chat.py)
 - 그 밖의 계정: .env의 SIDE_BOT_KEYS에 키를 추가하면({KEY}_BOT_TOKEN, {KEY}_BOT_ACTIVITY) 같은 방식으로
-  늘어난다 (포링푸드 에이전트 최대 5명 - poring_food/data/agents.json의 "account"가 이 키)
+  늘어난다
 
 토큰이 없거나 로그인/전송에 실패하면 send()가 False를 돌려주고, 호출한 쪽은 아메하나 계정으로 보낸다.
 """
@@ -106,14 +102,13 @@ class SideAccount:
         return sent > 0
 
 
-_DISPLAY_NAMES = {"aesun": "애순이", "sora": "소라", "kaje": "카제"}
+_DISPLAY_NAMES = {"aesun": "애순이"}
 
 
 def _build_accounts() -> dict[str, SideAccount]:
     keys = [k.strip().lower() for k in settings.SIDE_BOT_KEYS.split(",") if k.strip()]
-    for must in ("aesun", "sora", "kaje"):
-        if must not in keys:
-            keys.append(must)
+    if "aesun" not in keys:
+        keys.append("aesun")
     accounts = {}
     for key in keys:
         token = os.environ.get(f"{key.upper()}_BOT_TOKEN", "")
@@ -124,7 +119,6 @@ def _build_accounts() -> dict[str, SideAccount]:
 
 ACCOUNTS = _build_accounts()
 aesun = ACCOUNTS["aesun"]
-sora = ACCOUNTS["sora"]
 ALL = tuple(ACCOUNTS.values())
 
 
