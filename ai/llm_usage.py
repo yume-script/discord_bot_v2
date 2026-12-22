@@ -3,9 +3,9 @@
 
 LiteLLM 프록시도 자기 사용 기록 API가 있지만(scripts/llm_usage_mcp.py가 읽는다), 프록시에 DB가 없거나
 조회가 실패해도 이 봇이 얼마나 썼는지는 알 수 있게 봇 쪽에서도 센다. 프록시 숫자는 같은 LiteLLM을 쓰는
-다른 서비스까지 포함한 전체, 여기 숫자는 이 봇(채팅/포링푸드/...)만이다.
+다른 서비스까지 포함한 전체, 여기 숫자는 이 봇(채팅/MBTI/...)만이다.
 
-- 호출하는 곳: poring_food/llm.py(포링푸드), ai/llm_client.build_chat_model의 콜백(채팅/RAG/MBTI/...)
+- 호출하는 곳: ai/llm_client.build_chat_model의 콜백(채팅/RAG/MBTI/...)
 - 하루(KST)·출처별로 요청 수/실패 수/토큰을 더한다. 기록 실패는 조용히 넘긴다 (LLM 호출을 막지 않게).
 """
 from __future__ import annotations

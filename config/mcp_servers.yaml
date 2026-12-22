@@ -6,31 +6,7 @@
 # - admin_only: true - 그 서버의 도구를 전부 관리자(ADMIN_DISCORD_IDS)만 실행할 수 있다.
 #   이름만으로는 조회처럼 보여도(read_file, list_containers 등) 민감한 정보에 닿는 서버에 쓴다.
 
-# /mnt 전체(각 프로젝트의 .env, 백업 포함)를 읽을 수 있어서 관리자 전용
-filesystem:
-  admin_only: true
-  transport: stdio
-  command: /root/.nvm/versions/node/v24.18.0/bin/npx
-  args:
-    - "-y"
-    - "@modelcontextprotocol/server-filesystem"
-    - "/mnt"
-  env:
-    HOME: "/root"
-    PATH: "/root/.nvm/versions/node/v24.18.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-
-# 컨테이너 목록/로그/환경변수 조회만으로도 내부 정보가 드러나서 관리자 전용
-docker_local:
-  admin_only: true
-  transport: stdio
-  command: /root/.local/bin/uvx
-  args:
-    - "--with"
-    - "mcp<2"
-    - "mcp-server-docker"
-
-# scripts/server_status_mcp.py 주석대로 mcp 1.30이 확인된 이 봇의 venv로 실행한다
-# (poring_food venv에서는 도구 로드가 확인되지 않았음).
+# scripts/server_status_mcp.py 주석대로 mcp 1.30이 확인된 이 봇의 venv로 실행한다.
 server_status:
   transport: stdio
   command: /mnt/discord_bot_v2/venv/bin/python3
@@ -38,7 +14,7 @@ server_status:
     - "/mnt/discord_bot_v2/scripts/server_status_mcp.py"
 
 # LiteLLM 프록시 전체 + 이 봇이 직접 센 LLM 요청 수/토큰 (읽기 전용, 키는 응답에 안 나간다)
-# 포링푸드 담당 실적(에린 '연산 처리'/'운영 경비')과 "오늘 LLM 몇 번 썼어?" 질문에 쓴다.
+# "오늘 LLM 몇 번 썼어?" 질문에 쓴다.
 llm_usage:
   transport: stdio
   command: /mnt/discord_bot_v2/venv/bin/python3
@@ -72,21 +48,8 @@ memory:
     HOME: "/root"
     PATH: "/root/.nvm/versions/node/v24.18.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-# ── 서버 운영에 쓰는 서버 - 봇이 직접 (LiteLLM 게이트웨이에서 되돌림) ──
-# LiteLLM 게이트웨이는 세션마다 거기 있는 stdio 서버를 전부 새로 띄워서(세션 하나에 프로세스 10여 개) 몇 분마다 묻는
-# 서버 조절·모니터링에는 무거웠다. 봇이 직접 띄우고, 자주 부르는 것(MCP_PERSISTENT - 기본 이 넷)은 세션을 열어 두고 다시 쓴다.
-
-# 컨테이너 목록/로그/환경변수 조회만으로도 내부 정보가 드러나서 관리자 전용
-docker_bookoasis:
-  admin_only: true
-  transport: stdio
-  command: /root/.local/bin/uvx
-  args:
-    - "--with"
-    - "mcp<2"
-    - "mcp-server-docker"
-  env:
-    DOCKER_HOST: "ssh://192.168.0.31"
+# ── 대화용 조회 서버 - 봇이 직접 띄운다 (자주 부르는 것은 MCP_PERSISTENT로 세션을 열어 두고 다시 쓴다) ──
+# 시스템 제어(docker 등)는 넣지 않는다 - 서버 운영은 proxmox-village 비서가 맡는다.
 
 tautulli:
   transport: stdio

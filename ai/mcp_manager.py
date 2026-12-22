@@ -28,7 +28,7 @@ MCP_CONNECT_TIMEOUT_SEC = int(os.environ.get("MCP_CONNECT_TIMEOUT_SEC", "30"))
 _client: list[MultiServerMCPClient] | None = None
 _tools: list = []
 _admin_only_tools: set[str] = set()  # admin_only: true 서버에서 온 도구 이름 (개명 후 이름)
-_tools_by_server: dict[str, list] = {}  # 서버 이름 -> 그 서버의 도구들 (poring_food/bookoasis.py가 사용)
+_tools_by_server: dict[str, list] = {}  # 서버 이름 -> 그 서버의 도구들
 _clients_by_server: dict[str, MultiServerMCPClient] = {}  # 서버 이름 -> 연결 설정이 들어 있는 클라이언트
 # 부팅 때 도구 목록을 못 받은 서버도 설정은 남겨 둔다 - server_session()이 필요할 때 다시 붙는다
 _configs_by_server: dict[str, dict] = {}
@@ -62,7 +62,7 @@ def _expand_env(value):
 
 def split_gateway_name(tool_name: str, servers) -> tuple[str, str, str] | None:
     """게이트웨이 도구 이름 'plex-get_library_stats' -> ('plex', 'get_library_stats', 'plex-'). 아는 서버가 아니면 None.
-    서버 이름이 긴 것부터 본다 (docker_bookoasis와 docker_local처럼 앞이 같은 이름)"""
+    서버 이름이 긴 것부터 본다 (예: plex 와 plex_extra 처럼 앞이 같은 이름)"""
     for server in sorted(servers or [], key=len, reverse=True):
         for sep in _GATEWAY_SEPS:
             prefix = f"{server}{sep}"
@@ -371,7 +371,7 @@ def get_server_tools(server_name: str) -> list:
 # stdio MCP 서버는 세션을 열 때마다 프로그램을 새로 띄운다 (bookoasis는 매번 SSH + docker exec). 서버 조절처럼 몇 분마다
 # 묻는 곳이 있어 봇이 세션을 하나 열어 두고 다시 쓴다. 끊기거나 도구 호출이 실패(시간 초과·연결 끊김)하면 다음에 다시 연다.
 # 봇 이벤트 루프 안에서만 (다른 루프 - 봇 밖 스크립트 등 - 에서는 예전처럼 그때그때 연다). MCP_PERSISTENT="" 이면 끔.
-PERSISTENT = {s.strip() for s in os.getenv("MCP_PERSISTENT", "bookoasis,plex,tautulli,docker_bookoasis").split(",") if s.strip()}
+PERSISTENT = {s.strip() for s in os.getenv("MCP_PERSISTENT", "bookoasis,plex,tautulli").split(",") if s.strip()}
 PERSISTENT_CALL_TIMEOUT = float(os.getenv("MCP_PERSISTENT_CALL_TIMEOUT", "60"))
 _persist: dict[str, dict] = {}
 
@@ -468,7 +468,7 @@ def server_session(server_name: str):
 
     [변경] 부팅 때 연결이 실패/타임아웃된 서버(예: SSH가 늦게 붙은 bookoasis)는 예전엔 봇을 재시작할
     때까지 계속 "연결되어 있지 않음"이었다. 세션은 열 때마다 새로 붙으므로, 설정만 있으면 여기서 다시
-    시도한다 (대화용 도구 목록에는 재시작 전까지 안 들어가지만 포링푸드 같은 세션 사용처는 살아난다).
+    시도한다 (대화용 도구 목록에는 재시작 전까지 안 들어간다).
     """
     if server_name in PERSISTENT and server_name in _configs_by_server and server_name not in _gateway_of \
             and server_name not in _gateway_servers_cfg and _bot_loop_running():

@@ -4,7 +4,7 @@
 
 [변경 이력]
 1) 처음엔 mcp v2 API(mcp.server.mcpserver.MCPServer)로 짰다가 ModuleNotFoundError.
-2) v1 API(FastMCP)로 고쳐서 poring_food의 venv로 돌리려 했지만, 그 venv의 mcp 버전을
+2) v1 API(FastMCP)로 고쳐서 다른 venv로 돌리려 했지만, 그 venv의 mcp 버전을
    확인하지 않고 가정했고 실제로 도구가 로드되는 것도 확인하지 못했다.
 3) 이번엔 life360/마인크래프트 MCP가 이미 잘 돌고 있는 discord_bot_v2 venv(mcp 1.30.0)에서
    돌리도록 옮겼다(yaml의 command를 그 venv의 python3로). 표준 라이브러리 + mcp만 쓴다.
