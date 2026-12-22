@@ -59,6 +59,9 @@ class AesunBot(commands.Bot):
             await self.load_extension(cog)
             log.info("loaded cog: %s", cog)
 
+        from core import village_server
+        await village_server.start()   # 마을 '디스코드봇' 주민과의 대화 (VILLAGE_CHAT_TOKEN 이 있을 때만)
+
         # 슬래시 명령어 동기화는 실패해도(권한/스코프 문제 등) 봇 전체가 죽으면 안 된다.
         # setup_hook에서 예외가 나면 discord.py가 로그인 자체를 중단시켜서 재시작 크래시루프에
         # 빠지므로, 여기서만 예외를 잡고 경고 로그를 남긴 뒤 나머지 기동은 계속 진행한다.

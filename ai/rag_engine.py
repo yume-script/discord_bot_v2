@@ -63,6 +63,7 @@ async def a_query(
     caller_is_admin: bool = False,
     confirm_scope: str | None = None,
     familiar: bool = False,
+    basic_tools_only: bool = False,
 ) -> str:
     """
     is_kakao: 채널별 페르소나(디스코드=아메하나 / 카톡=애순이) 프롬프트를 고르는 데 쓴다.
@@ -76,12 +77,17 @@ async def a_query(
     (core/pending_actions.make_scope). 없으면 위험한 도구는 관리자라도 실행하지 않는다.
 
     familiar: 카톡 애순이 말투만 고른다 (True=해요체 위주, False=합쇼체 위주). 권한과 무관.
+
+    basic_tools_only: 날씨·환율 같은 로컬 도구만 준다 (MCP·RSS 없음). 누구인지 모르는 외부 방문자용
+    (core/village_server.py) - 시청 기록·도서 DB·지식그래프 메모리에 닿지 않게 한다.
     """
     # 봇 안의 도구(날씨·RSS 등)와 MCP 쪽에 같은 이름이 있으면 이름이 겹쳐 LLM이 호출 자체를
     # 거부하므로 로컬 쪽을 우선한다.
     local_tools = [*LOCAL_TOOLS, *RSS_FEED_TOOLS]
     local_names = {t.name for t in local_tools}
     tools = [*local_tools, *(t for t in get_tools() if t.name not in local_names)]
+    if basic_tools_only:
+        tools = list(LOCAL_TOOLS)
     tools_by_name = {t.name: t for t in tools}
 
     model = build_chat_model(source="채팅")

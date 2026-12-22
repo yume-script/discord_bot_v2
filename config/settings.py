@@ -105,3 +105,8 @@ VILLAGE_URL = os.environ.get("PROXMOX_VILLAGE_URL", "").rstrip("/")
 VILLAGE_TIMEOUT = _int("PROXMOX_VILLAGE_TIMEOUT", 60)
 # 답을 그 캐릭터인 척 웹훅으로 보낼지(채널에 '웹훅 관리' 권한 필요). 0이면 봇이 그냥 답한다.
 VILLAGE_WEBHOOK = os.environ.get("PROXMOX_VILLAGE_WEBHOOK", "1") not in ("0", "false", "False", "")
+# 반대 방향: 마을의 '디스코드봇' 주민에게 건 말을 받는 입구 (core/village_server.py). 토큰이 비면 열지 않는다.
+# 마을 쪽 PROXMOX_VILLAGE_BOT_TOKEN 과 같은 값을 넣는다.
+VILLAGE_CHAT_TOKEN = os.environ.get("VILLAGE_CHAT_TOKEN", "").strip()
+VILLAGE_CHAT_HOST = os.environ.get("VILLAGE_CHAT_HOST", "").strip() or "127.0.0.1"
+VILLAGE_CHAT_PORT = _int("VILLAGE_CHAT_PORT", 8771)
